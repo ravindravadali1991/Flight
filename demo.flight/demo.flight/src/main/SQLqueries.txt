@@ -1,0 +1,173 @@
+// Create Table Query for flight table
+
+CREATE DATABASE  IF NOT EXISTS `flight_directory`;
+USE `flight_directory`;
+
+--
+-- Table structure for table `flight`
+--
+
+DROP TABLE IF EXISTS `flight`;
+
+CREATE TABLE `flight` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `model` varchar(45) DEFAULT NULL,
+  `capacity` int NOT NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=latin1;
+
+
+// Create Table Query for plane table
+
+CREATE TABLE flight_directory.plane (
+  `aircraft_id` int NOT NULL AUTO_INCREMENT,
+  `plane_number` varchar(45) DEFAULT NULL,
+    `origin` varchar(45) DEFAULT NULL,
+    `destination` varchar(45) DEFAULT NULL,
+  PRIMARY KEY (`aircraft_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=latin1;
+
+
+// Create Table Query for booking table
+CREATE TABLE flight_directory.booking (
+  `booking_id` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `passenger_name` varchar(45) DEFAULT NULL,
+    `seat_number` varchar(45) DEFAULT NULL,
+    `aircraft_id` int,
+   FOREIGN KEY (aircraft_id) REFERENCES plane(aircraft_id)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=latin1;
+
+Create Examples
+
+// Inserting values into table
+INSERT INTO flight_directory.flight (model, capacity)
+VALUES ('Boeing 737', 180);
+
+//Adding a New Flight Schedule
+INSERT INTO flight_directory.plane (plane_number, origin, destination)
+VALUES ('N123AB', 'New York', 'Los Angeles');
+
+//Adding a New Booking
+INSERT INTO flight_directory.booking (passenger_name, seat_number, aircraft_id)
+VALUES ('John Doe', '12A', 1);
+
+Read Examples
+
+// Finding out all the models in the flight list
+SELECT DISTINCT model
+FROM flight_directory.flight;
+
+// Filtering based on Capacity
+SELECT model, capacity
+FROM flight_directory.flight
+WHERE capacity > 150;
+
+//Retrieving Flight Schedules
+SELECT plane_number, origin, destination
+FROM flight_directory.plane
+WHERE origin = 'New York';
+
+//Join Query
+SELECT p.plane_number, p.origin, p.destination, f.model
+FROM flight_directory.plane p
+JOIN flight_directory.flight f ON p.aircraft_id = f.id;
+
+//Retrieving Booking Details
+SELECT passenger_name, seat_number
+FROM flight_directory.booking
+WHERE aircraft_id = 1;
+
+//Join Query (to include flight details)
+SELECT b.passenger_name, b.seat_number, p.origin, p.destination
+FROM flight_directory.booking b
+JOIN flight_directory.plane p ON b.aircraft_id = p.aircraft_id;
+
+Update Example
+
+// Updating Various Parameters
+UPDATE flight_directory.flight
+SET capacity = 200
+WHERE id = 1;
+
+//Changing Flight Destination
+UPDATE flight_directory.plane
+SET destination = 'Chicago'
+WHERE aircraft_id = 1;
+
+//Modifying a Booking
+UPDATE flight_directory.booking
+SET seat_number = '14A'
+WHERE booking_id = 1;
+
+Delete operations
+
+// Deleting an entry
+DELETE FROM flight_directory.flight
+WHERE id = 1;
+
+//Canceling a Flight
+DELETE FROM flight_directory.plane
+WHERE aircraft_id = 1;
+
+//Canceling a Booking
+DELETE FROM flight_directory.booking
+WHERE booking_id = 1;
+
+Advanced Queries
+
+//Count Bookings per Flight
+SELECT p.plane_number, p.origin, p.destination, COUNT(b.booking_id) AS booking_count
+FROM flight_directory.plane p
+LEFT JOIN flight_directory.booking b ON p.aircraft_id = b.aircraft_id
+GROUP BY p.aircraft_id, p.plane_number, p.origin, p.destination;
+
+//Find Available Seats
+SELECT p.plane_number, f.model, f.capacity - COUNT(b.booking_id) AS available_seats
+FROM flight_directory.plane p
+JOIN flight_directory.flight f ON p.aircraft_id = f.id
+LEFT JOIN flight_directory.booking b ON p.aircraft_id = b.aircraft_id
+GROUP BY p.aircraft_id, p.plane_number, f.model, f.capacity;
+
+//Find Flights with No Bookings
+SELECT
+    p.plane_number,
+    p.origin,
+    p.destination
+FROM flight_directory.plane p
+LEFT JOIN flight_directory.booking b ON p.aircraft_id = b.aircraft_id
+WHERE b.booking_id IS NULL;
+
+//Detect Duplicate Seat Assignments
+SELECT
+    b.aircraft_id,
+    p.plane_number,
+    b.seat_number,
+    COUNT(b.booking_id) AS assignment_count,
+    GROUP_CONCAT(b.passenger_name) AS conflicting_passengers
+FROM flight_directory.booking b
+JOIN flight_directory.plane p ON b.aircraft_id = p.aircraft_id
+GROUP BY b.aircraft_id, p.plane_number, b.seat_number
+HAVING COUNT(b.booking_id) > 1;
+
+//List Top Aircraft Models by Flight Frequency
+SELECT
+    f.model,
+    COUNT(p.aircraft_id) AS flight_count,
+    DENSE_RANK() OVER (ORDER BY COUNT(p.aircraft_id) DESC) AS model_rank
+FROM flight_directory.flight f
+JOIN flight_directory.plane p ON f.id = p.aircraft_id
+GROUP BY f.model;
+
+//Find Passengers on Consecutive Flights
+SELECT DISTINCT
+    b1.passenger_name,
+    p1.plane_number AS first_flight,
+    p1.origin,
+    p1.destination,
+    p2.plane_number AS second_flight
+FROM flight_directory.booking b1
+JOIN flight_directory.booking b2 ON b1.passenger_name = b2.passenger_name
+    AND b1.booking_id != b2.booking_id
+JOIN flight_directory.plane p1 ON b1.aircraft_id = p1.aircraft_id
+JOIN flight_directory.plane p2 ON b2.aircraft_id = p2.aircraft_id
+WHERE p1.origin = p2.origin AND p1.destination = p2.destination;
